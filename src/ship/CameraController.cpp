@@ -37,6 +37,7 @@ void CameraController::Update()
 	if (GetType() == FLYBY) {
 		m_camera->SetCameraOrient(m_orient);
 		m_camera->SetCameraPosition(m_pos);
+		m_camera->SetCameraVelocity(vector3d::Zero);
 	} else {
 		const matrix3x3d &m = m_ship->GetInterpOrient();
 
@@ -44,6 +45,7 @@ void CameraController::Update()
 		// to remove temporal aliasing
 		m_camera->SetCameraOrient(m * m_orient);
 		m_camera->SetCameraPosition(m * m_pos + m_ship->GetInterpPosition());
+		m_camera->SetCameraVelocity(m_ship->GetVelocity());
 	}
 }
 

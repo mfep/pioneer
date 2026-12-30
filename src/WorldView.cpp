@@ -584,6 +584,18 @@ vector3d WorldView::CameraSpaceToScreenSpace(const vector3d &pos) const
 	return projectToScreenSpace(pos, m_cameraContext);
 }
 
+vector3d WorldView::GetCameraRelPosition(const Body *b) const
+{
+	const vector3d p = b->GetInterpPositionRelTo(m_cameraContext->GetCameraFrame());
+	return (p - m_cameraContext->GetCameraPos()) * m_cameraContext->GetCameraOrient();
+}
+
+vector3d WorldView::GetCameraRelVelocity(const Body *b) const
+{
+	const vector3d v = b->GetVelocityRelTo(m_cameraContext->GetCameraFrame());
+	return (v - m_cameraContext->GetCameraVelocity()) * m_cameraContext->GetCameraOrient();
+}
+
 vector3d WorldView::GetTargetIndicatorScreenPosition(const Body *body) const
 {
 	if (body->IsType(ObjectType::PLAYER) && !shipView->IsExteriorView())

@@ -48,10 +48,14 @@ public:
 	// camera position relative to the frame origin
 	void SetCameraPosition(const vector3d &pos) { m_pos = pos; }
 
+	// camera velocity relative to the camera frame
+	void SetCameraVelocity(const vector3d &vel) { m_vel = vel; }
+
 	// camera orientation relative to the frame origin
 	void SetCameraOrient(const matrix3x3d &orient) { m_orient = orient; }
 
 	const vector3d GetCameraPos() const { return m_pos; }
+	const vector3d &GetCameraVelocity() const { return m_vel; }
 	const matrix3x3d &GetCameraOrient() const { return m_orient; }
 
 	// get the frustum. use for projection
@@ -80,6 +84,7 @@ private:
 
 	FrameId m_frame;
 	vector3d m_pos;
+	vector3d m_vel;
 	matrix3x3d m_orient;
 
 	FrameId m_camFrame;

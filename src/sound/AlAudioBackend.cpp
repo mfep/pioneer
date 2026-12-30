@@ -6,12 +6,12 @@
 
 #include "AlAudioBackend.h"
 #include "Pi.h"
-#include "Player.h"
+#include "Game.h"
+#include "WorldView.h"
 #include "core/Log.h"
 
 #include "AL/alext.h"
 
-#include <algorithm>
 #include <utility>
 
 #define CHECK_OPENAL_ERROR_IMPL(file, line, fn, ...)                                                                                    \
@@ -173,8 +173,7 @@ void Sound::AlAudioBackend::BodyMakeNoise(const Body *b, std::string_view key, f
 	// would be beneficial.
 	constexpr double distance_threshold = 3000;
 
-	auto pos = b->GetPositionRelTo(Pi::player);
-	pos = pos * Pi::player->GetOrient();
+	const auto pos = Pi::game->GetWorldView()->GetCameraRelPosition(b);
 
 	if (pos.Length() > distance_threshold) {
 		return;
@@ -192,8 +191,7 @@ void Sound::AlAudioBackend::BodyMakeNoise(const Body *b, std::string_view key, f
 
 	CHECK_OPENAL_ERROR(alSource3f, it->second.GetSource(), AL_POSITION, pos.x, pos.y, pos.z);
 
-	auto vel = b->GetVelocityRelTo(Pi::player);
-	vel = vel * Pi::player->GetOrient();
+	const auto vel = Pi::game->GetWorldView()->GetCameraRelVelocity(b);
 	CHECK_OPENAL_ERROR(alSource3f, it->second.GetSource(), AL_VELOCITY, vel.x, vel.y, vel.z);
 
 	CHECK_OPENAL_ERROR(alSourcei, it->second.GetSource(), AL_REFERENCE_DISTANCE, 10);

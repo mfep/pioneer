@@ -17,10 +17,10 @@
 #include "FileSystem.h"
 #include "JobQueue.h"
 #include "Pi.h"
-#include "Player.h"
 #include "NullAudioBackend.h"
 #include "SdlAudioBackend.h"
-#include "utils.h"
+#include "Game.h"
+#include "WorldView.h"
 
 #include <SDL.h>
 #include <vorbis/vorbisfile.h>
@@ -62,12 +62,7 @@ namespace Sound {
 
 	void CalculateStereo(const Body *b, float vol, float *volLeftOut, float *volRightOut)
 	{
-		vector3d pos(0.0);
-
-		if (b != Pi::player) {
-			pos = b->GetPositionRelTo(Pi::player);
-			pos = pos * Pi::player->GetOrient();
-		}
+		const vector3d pos = Pi::game->GetWorldView()->GetCameraRelPosition(b);
 
 		const float len = pos.Length();
 		if (!is_zero_general(len)) {
