@@ -15,11 +15,11 @@
 #include "AudioBackend.h"
 #include "Body.h"
 #include "FileSystem.h"
-#include "JobQueue.h"
-#include "Pi.h"
-#include "NullAudioBackend.h"
-#include "SdlAudioBackend.h"
 #include "Game.h"
+#include "JobQueue.h"
+#include "NullAudioBackend.h"
+#include "Pi.h"
+#include "SdlAudioBackend.h"
 #include "WorldView.h"
 
 #include <SDL.h>
@@ -85,7 +85,7 @@ namespace Sound {
 
 	void PlaySfx(const char *fx, const float volume_left, const float volume_right, const Op op)
 	{
-		m_backend->Play(fx, volume_left, volume_right, op);
+		m_backend->Play(0, fx, volume_left, volume_right, op);
 	}
 
 	void DestroyAllEvents()
@@ -303,7 +303,7 @@ namespace Sound {
 	void Event::Play(const char *fx, float volume_left, float volume_right, Op op)
 	{
 		Stop();
-		eid = m_backend->Play(fx, volume_left, volume_right, op);
+		eid = m_backend->Play(eid, fx, volume_left, volume_right, op);
 	}
 
 	void Event::PlayMusic(const char *fx, float volume, float fadeDelta, bool repeat, Event *fadeOut)
@@ -317,7 +317,7 @@ namespace Sound {
 		}
 		Stop();
 		float start = fadeDelta ? 0.0f : volume;
-		eid = m_backend->Play(fx, start, start, repeat ? Sound::OP_REPEAT : 0);
+		eid = m_backend->Play(eid, fx, start, start, repeat ? Sound::OP_REPEAT : 0);
 		if (fadeDelta) {
 			VolumeAnimate(volume, volume, fadeDelta, fadeDelta);
 		}

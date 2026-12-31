@@ -35,7 +35,7 @@ namespace Sound {
 
 		void Pause(int on) override;
 
-		eventid Play(std::string_view key, const float volume_left, const float volume_right, const Op op) override;
+		eventid Play(eventid eid, std::string_view key, const float volume_left, const float volume_right, const Op op) override;
 		void BodyMakeNoise(const Body *b, std::string_view key, float vol) override;
 
 		void SetMasterVolume(float vol) override;
@@ -52,7 +52,7 @@ namespace Sound {
 	private:
 		class SoundEvent {
 		public:
-			SoundEvent(const Sample &sample);
+			SoundEvent();
 			~SoundEvent();
 			SoundEvent(const SoundEvent &) = delete;
 			SoundEvent(SoundEvent &&);
@@ -63,6 +63,7 @@ namespace Sound {
 			ALuint GetSource() const { return source; }
 			bool IsDone() const;
 			void Update(float delta_t);
+			void SetSample(const Sample &sample);
 			void SetGain(float gain);
 			void SetGain(float gainL, float gainR);
 			void SetVolume(float vol);
@@ -92,6 +93,8 @@ namespace Sound {
 			std::unique_ptr<OggVorbis_File> oggv;
 			OggFileDataStream ogg_data_stream;
 		};
+
+		eventid NextEventId();
 
 		ALCdevice *m_device;
 		ALCcontext *m_context;

@@ -24,7 +24,7 @@ namespace Sound {
 
 		void Pause(int) override {}
 
-		eventid Play(std::string_view, const float, const float, const Op) override
+		eventid Play(eventid, std::string_view, const float, const float, const Op) override
 		{
 			return 0;
 		}

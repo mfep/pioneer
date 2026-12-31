@@ -5,8 +5,8 @@
 #if BUILD_WITH_OPENAL
 
 #include "AlAudioBackend.h"
-#include "Pi.h"
 #include "Game.h"
+#include "Pi.h"
 #include "WorldView.h"
 #include "core/Log.h"
 
@@ -58,6 +58,11 @@ Sound::AlAudioBackend::AlAudioBackend()
 	CHECK_OPENAL_ERROR(alSpeedOfSound, 1000.f);
 
 	m_next_event_id = Pi::rng.Int32();
+
+	// Zero ID stands for uninitialized event
+	if (m_next_event_id == 0) {
+		m_next_event_id = 1;
+	}
 
 	Output("Initialized OpenAL audio backend");
 }
@@ -149,7 +154,7 @@ void Sound::AlAudioBackend::Pause(int on)
 	}
 }
 
-Sound::AudioBackend::eventid Sound::AlAudioBackend::Play(std::string_view key, const float volume_left, const float volume_right, const Op op)
+Sound::AudioBackend::eventid Sound::AlAudioBackend::Play(eventid eid, std::string_view key, const float volume_left, const float volume_right, const Op op)
 {
 	const std::string key_str(key);
 	auto sample_it = m_samples.find(key_str);
@@ -157,7 +162,11 @@ Sound::AudioBackend::eventid Sound::AlAudioBackend::Play(std::string_view key, c
 		Output("Could not find %s in samples", key_str.c_str());
 		return 0;
 	}
-	auto it = m_events.emplace(++m_next_event_id, sample_it->second).first;
+	auto it = m_events.find(eid);
+	if (it == m_events.end()) {
+		it = m_events.emplace(NextEventId(), SoundEvent {}).first;
+	}
+	it->second.SetSample(sample_it->second);
 	it->second.SetOp(op);
 	it->second.SetGain(volume_left * m_sfxVolume, volume_right * m_sfxVolume);
 	if (!m_paused) {
@@ -186,7 +195,8 @@ void Sound::AlAudioBackend::BodyMakeNoise(const Body *b, std::string_view key, f
 		return;
 	}
 
-	auto it = m_events.emplace(++m_next_event_id, sample_it->second).first;
+	auto it = m_events.emplace(NextEventId(), SoundEvent {}).first;
+	it->second.SetSample(sample_it->second);
 	it->second.SetGain(m_sfxVolume);
 
 	CHECK_OPENAL_ERROR(alSource3f, it->second.GetSource(), AL_POSITION, pos.x, pos.y, pos.z);
@@ -269,35 +279,20 @@ void Sound::AlAudioBackend::EnableBinaural(bool enabled)
 	}
 }
 
-Sound::AlAudioBackend::SoundEvent::SoundEvent(const Sample &sample) :
-	channels(sample.channels), samplerate(sample.samplerate), target_gain(1.F), target_pan(0.F), current_gain(1.F), current_pan(0.F), fade_rate(0.F), pan_rate(0.F), volume(1.F), streaming_finished(false), is_music(sample.isMusic), op(0)
+Sound::AudioBackend::eventid Sound::AlAudioBackend::NextEventId()
+{
+	++m_next_event_id;
+	if (m_next_event_id == 0) {
+		m_next_event_id = 1;
+	}
+	return m_next_event_id;
+}
+
+Sound::AlAudioBackend::SoundEvent::SoundEvent() :
+	channels(-1), samplerate(-1), target_gain(1.F), target_pan(0.F), current_gain(1.F), current_pan(0.F), fade_rate(0.F), pan_rate(0.F), volume(1.F), streaming_finished(false), is_music(false), op(0)
 {
 	CHECK_OPENAL_ERROR(alGenSources, 1, &source);
 	CHECK_OPENAL_ERROR(alSourcei, source, AL_REFERENCE_DISTANCE, 1);
-	if (!sample.buf.empty()) {
-		CHECK_OPENAL_ERROR(alGenBuffers, 1, &buffers[0]);
-		CHECK_OPENAL_ERROR(alBufferData,
-			buffers[0],
-			sample.channels == 1 ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16,
-			sample.buf.data(),
-			sample.buf.size() * sizeof(sample.buf[0]),
-			sample.samplerate);
-		CHECK_OPENAL_ERROR(alSourcei, source, AL_BUFFER, buffers[0]);
-	} else {
-		CHECK_OPENAL_ERROR(alGenBuffers, 2, &buffers[0]);
-		oggv = std::make_unique<OggVorbis_File>();
-		ogg_data_stream.Reset(FileSystem::gameDataFiles.ReadFile(sample.path));
-		if (ov_open_callbacks(&ogg_data_stream, oggv.get(), nullptr, 0, OggFileDataStream::CALLBACKS) < 0) {
-			Output("Vorbis could not understand '%s'", sample.path.c_str());
-			throw std::exception();
-		}
-		FillBuffer(0);
-		FillBuffer(1);
-		CHECK_OPENAL_ERROR(alSourceQueueBuffers, source, 2, &buffers[0]);
-	}
-	if (is_music) {
-		CHECK_OPENAL_ERROR(alSourcei, source, AL_DIRECT_CHANNELS_SOFT, AL_TRUE);
-	}
 }
 
 Sound::AlAudioBackend::SoundEvent::~SoundEvent()
@@ -325,7 +320,12 @@ Sound::AlAudioBackend::SoundEvent::SoundEvent(SoundEvent &&other)
 	channels = other.channels;
 	samplerate = other.samplerate;
 	target_gain = other.target_gain;
+	target_pan = other.target_pan;
+	current_gain = other.current_gain;
+	current_pan = other.current_pan;
 	fade_rate = other.fade_rate;
+	pan_rate = other.pan_rate;
+	volume = other.volume;
 	streaming_finished = other.streaming_finished;
 	is_music = other.is_music;
 	op = other.op;
@@ -342,7 +342,12 @@ Sound::AlAudioBackend::SoundEvent &Sound::AlAudioBackend::SoundEvent::operator=(
 	channels = other.channels;
 	samplerate = other.samplerate;
 	target_gain = other.target_gain;
+	target_pan = other.target_pan;
+	current_gain = other.current_gain;
+	current_pan = other.current_pan;
 	fade_rate = other.fade_rate;
+	pan_rate = other.pan_rate;
+	volume = other.volume;
 	streaming_finished = other.streaming_finished;
 	is_music = other.is_music;
 	op = other.op;
@@ -422,6 +427,48 @@ void Sound::AlAudioBackend::SoundEvent::Update(float delta_t)
 		// Panning is simulated by moving the sound source on a unit circle on the horizontal plane
 		CHECK_OPENAL_ERROR(alSource3f, source, AL_POSITION, current_pan, std::sqrt(1 - current_pan * current_pan), 0.F);
 	}
+}
+
+void Sound::AlAudioBackend::SoundEvent::SetSample(const Sample &sample)
+{
+	channels = sample.channels;
+	samplerate = sample.samplerate;
+	is_music = sample.isMusic;
+	streaming_finished = false;
+
+	// Stop remove and destroy existing buffers (if any)
+	CHECK_OPENAL_ERROR(alSourceStop, source);
+	ALint num_buffers { -1 };
+	CHECK_OPENAL_ERROR(alGetSourcei, source, AL_BUFFERS_PROCESSED, &num_buffers);
+	assert(num_buffers >= 0);
+	assert(num_buffers < 3);
+	ALuint buffer_indices[2] {}; // at most two buffers
+	CHECK_OPENAL_ERROR(alSourceUnqueueBuffers, source, num_buffers, &buffer_indices[0]);
+	CHECK_OPENAL_ERROR(alDeleteBuffers, num_buffers, &buffer_indices[0]);
+
+	if (!sample.buf.empty()) {
+		CHECK_OPENAL_ERROR(alGenBuffers, 1, &buffers[0]);
+		CHECK_OPENAL_ERROR(alBufferData,
+			buffers[0],
+			sample.channels == 1 ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16,
+			sample.buf.data(),
+			sample.buf.size() * sizeof(sample.buf[0]),
+			sample.samplerate);
+		CHECK_OPENAL_ERROR(alSourcei, source, AL_BUFFER, buffers[0]);
+	} else {
+		CHECK_OPENAL_ERROR(alGenBuffers, 2, &buffers[0]);
+		oggv = std::make_unique<OggVorbis_File>();
+		ogg_data_stream.Reset(FileSystem::gameDataFiles.ReadFile(sample.path));
+		if (ov_open_callbacks(&ogg_data_stream, oggv.get(), nullptr, 0, OggFileDataStream::CALLBACKS) < 0) {
+			Output("Vorbis could not understand '%s'", sample.path.c_str());
+			throw std::exception();
+		}
+		FillBuffer(0);
+		FillBuffer(1);
+		CHECK_OPENAL_ERROR(alSourceQueueBuffers, source, 2, &buffers[0]);
+	}
+
+	CHECK_OPENAL_ERROR(alSourcei, source, AL_DIRECT_CHANNELS_SOFT, this->is_music ? AL_TRUE : AL_FALSE);
 }
 
 void Sound::AlAudioBackend::SoundEvent::SetGain(float gain)

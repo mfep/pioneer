@@ -180,7 +180,7 @@ void Sound::SdlAudioBackend::Pause(int on)
 /*
  * Volume should be 0-65535
  */
-Sound::AudioBackend::eventid Sound::SdlAudioBackend::Play(std::string_view key, const float volume_left, const float volume_right, const Op op)
+Sound::AudioBackend::eventid Sound::SdlAudioBackend::Play([[maybe_unused]] eventid eid, std::string_view key, const float volume_left, const float volume_right, const Op op)
 {
 	std::string key_str(key);
 	auto sample_it = m_samples.find(key_str);
@@ -208,7 +208,7 @@ void Sound::SdlAudioBackend::BodyMakeNoise(const Body *b, std::string_view key, 
 {
 	float vl, vr;
 	CalculateStereo(b, vol, &vl, &vr);
-	this->Play(key, vl, vr, 0);
+	this->Play(0, key, vl, vr, 0);
 }
 
 void Sound::SdlAudioBackend::AddSample(std::string_view key, Sample &&sample)
