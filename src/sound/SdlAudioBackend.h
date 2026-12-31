@@ -24,6 +24,7 @@ namespace Sound {
 		bool EventSetOp(eventid eid, Op op) override;
 		bool EventVolumeAnimate(eventid eid, const float targetVol1, const float targetVol2, const float dv_dt1, const float dv_dt2) override;
 		bool EventSetVolume(eventid eid, const float vol_left, const float vol_right) override;
+		bool EventAttachToBody(eventid eid, const Body* body, vector3f offset) override { return true; }
 
 		void Pause(int on) override;
 

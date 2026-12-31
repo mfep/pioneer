@@ -356,6 +356,11 @@ namespace Sound {
 		return found;
 	}
 
+	bool Event::AttachToBody(const Body *body, vector3f offset)
+	{
+		return m_backend->EventAttachToBody(eid, body, offset);
+	}
+
 	const std::vector<std::string> GetMusicFiles()
 	{
 		std::vector<std::string> keys;

@@ -4,6 +4,8 @@
 #ifndef __SOUND_H
 #define __SOUND_H
 
+#include "vector3.h"
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -40,6 +42,7 @@ namespace Sound {
 			return SetVolume(vol, vol);
 		}
 		bool FadeOut(float dv_dt, Op op = 0);
+		bool AttachToBody(const Body* body, vector3f offset);
 
 	private:
 		uint32_t eid;

@@ -584,15 +584,25 @@ vector3d WorldView::CameraSpaceToScreenSpace(const vector3d &pos) const
 	return projectToScreenSpace(pos, m_cameraContext);
 }
 
-vector3d WorldView::GetCameraRelPosition(const Body *b) const
+vector3d WorldView::GetCameraRelPosition(const Body *b, const vector3d &bodyOffset) const
 {
-	const vector3d p = b->GetInterpPositionRelTo(m_cameraContext->GetCameraFrame());
+	const FrameId camFrame = m_cameraContext->GetCameraFrame();
+	if (camFrame.id() == FrameId::Invalid)
+	{
+		return vector3d(0.0);
+	}
+	const vector3d p = b->GetInterpPositionRelTo(camFrame) + b->GetInterpOrientRelTo(camFrame) * bodyOffset;
 	return (p - m_cameraContext->GetCameraPos()) * m_cameraContext->GetCameraOrient();
 }
 
 vector3d WorldView::GetCameraRelVelocity(const Body *b) const
 {
-	const vector3d v = b->GetVelocityRelTo(m_cameraContext->GetCameraFrame());
+	const FrameId camFrame = m_cameraContext->GetCameraFrame();
+	if (camFrame.id() == FrameId::Invalid)
+	{
+		return vector3d(0.0);
+	}
+	const vector3d v = b->GetVelocityRelTo(camFrame);
 	return (v - m_cameraContext->GetCameraVelocity()) * m_cameraContext->GetCameraOrient();
 }
 

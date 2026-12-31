@@ -139,6 +139,16 @@ bool Sound::AlAudioBackend::EventSetVolume(eventid eid, const float vol_left, co
 	return true;
 }
 
+bool Sound::AlAudioBackend::EventAttachToBody(eventid eid, const Body *body, vector3f offset)
+{
+	auto it = m_events.find(eid);
+	if (it == m_events.end()) {
+		return false;
+	}
+	it->second.AttachToBody(body, offset);
+	return true;
+}
+
 void Sound::AlAudioBackend::Pause(int on)
 {
 	m_paused = on;
@@ -289,7 +299,7 @@ Sound::AudioBackend::eventid Sound::AlAudioBackend::NextEventId()
 }
 
 Sound::AlAudioBackend::SoundEvent::SoundEvent() :
-	channels(-1), samplerate(-1), target_gain(1.F), target_pan(0.F), current_gain(1.F), current_pan(0.F), fade_rate(0.F), pan_rate(0.F), volume(1.F), streaming_finished(false), is_music(false), op(0)
+	channels(-1), samplerate(-1), target_gain(1.F), target_pan(0.F), current_gain(1.F), current_pan(0.F), fade_rate(0.F), pan_rate(0.F), volume(1.F), streaming_finished(false), is_music(false), op(0), attached_body(nullptr), attached_body_offset(0.F)
 {
 	CHECK_OPENAL_ERROR(alGenSources, 1, &source);
 	CHECK_OPENAL_ERROR(alSourcei, source, AL_REFERENCE_DISTANCE, 1);
@@ -335,6 +345,8 @@ Sound::AlAudioBackend::SoundEvent::SoundEvent(SoundEvent &&other)
 	playing_buffer_idx = other.playing_buffer_idx;
 	oggv = std::exchange(other.oggv, nullptr);
 	ogg_data_stream = std::move(other.ogg_data_stream);
+	attached_body = std::exchange(other.attached_body, nullptr);
+	attached_body_offset = other.attached_body_offset;
 }
 
 Sound::AlAudioBackend::SoundEvent &Sound::AlAudioBackend::SoundEvent::operator=(SoundEvent &&other)
@@ -357,6 +369,8 @@ Sound::AlAudioBackend::SoundEvent &Sound::AlAudioBackend::SoundEvent::operator=(
 	playing_buffer_idx = other.playing_buffer_idx;
 	oggv = std::exchange(other.oggv, nullptr);
 	ogg_data_stream = std::move(other.ogg_data_stream);
+	attached_body = std::exchange(other.attached_body, nullptr);
+	attached_body_offset = other.attached_body_offset;
 	return *this;
 }
 
@@ -424,9 +438,15 @@ void Sound::AlAudioBackend::SoundEvent::Update(float delta_t)
 			pan_rate = 0.f;
 		}
 		CHECK_OPENAL_ERROR(alSourcef, source, AL_GAIN, current_gain * volume);
-		// Panning is simulated by moving the sound source on a unit circle on the horizontal plane
-		CHECK_OPENAL_ERROR(alSource3f, source, AL_POSITION, current_pan, std::sqrt(1 - current_pan * current_pan), 0.F);
+		if (current_pan != 0.F)
+		{
+			// Panning is simulated by moving the sound source on a unit circle on the horizontal plane
+			// NOTE: this will collide with the attached body
+			assert(attached_body == nullptr);
+			CHECK_OPENAL_ERROR(alSource3f, source, AL_POSITION, current_pan, std::sqrt(1 - current_pan * current_pan), 0.F);
+		}
 	}
+	UpdatePositionAndVelocity();
 }
 
 void Sound::AlAudioBackend::SoundEvent::SetSample(const Sample &sample)
@@ -517,9 +537,34 @@ void Sound::AlAudioBackend::SoundEvent::SetTargetGain(float gainL, float gainR, 
 	target_gain = (gainL + gainR) * 0.5f;
 	fade_rate = rate;
 	target_pan = calculate_pan(gainL, gainR);
-	float current_pan, y, z;
-	CHECK_OPENAL_ERROR(alGetSource3f, source, AL_POSITION, &current_pan, &y, &z);
-	pan_rate = rate * (target_pan - current_pan);
+	if (target_pan != current_pan)
+	{
+		// NOTE: this will not work when there is an attached body
+		assert(attached_body == nullptr);
+		float current_pan, y, z;
+		CHECK_OPENAL_ERROR(alGetSource3f, source, AL_POSITION, &current_pan, &y, &z);
+		pan_rate = rate * (target_pan - current_pan);
+	}
+}
+
+void Sound::AlAudioBackend::SoundEvent::AttachToBody(const Body *body, vector3f offset)
+{
+	attached_body = body;
+	attached_body_offset = offset;
+	CHECK_OPENAL_ERROR(alSourcei, source, AL_REFERENCE_DISTANCE, 10);
+	CHECK_OPENAL_ERROR(alSourcef, source, AL_ROLLOFF_FACTOR, 0.1f);
+}
+
+void Sound::AlAudioBackend::SoundEvent::UpdatePositionAndVelocity()
+{
+	if (attached_body == nullptr)
+	{
+		return;
+	}
+	const vector3d pos = Pi::game->GetWorldView()->GetCameraRelPosition(attached_body, vector3d(attached_body_offset));
+	CHECK_OPENAL_ERROR(alSource3f, source, AL_POSITION, pos.x, pos.y, pos.z);
+	const vector3d vel = Pi::game->GetWorldView()->GetCameraRelVelocity(attached_body);
+	CHECK_OPENAL_ERROR(alSource3f, source, AL_VELOCITY, vel.x, vel.y, vel.z);
 }
 
 #endif

@@ -32,6 +32,7 @@ namespace Sound {
 		bool EventSetOp(eventid eid, Op op) override;
 		bool EventVolumeAnimate(eventid eid, const float targetVol1, const float targetVol2, const float dv_dt1, const float dv_dt2) override;
 		bool EventSetVolume(eventid eid, const float vol_left, const float vol_right) override;
+		bool EventAttachToBody(eventid eid, const Body* body, vector3f offset) override;
 
 		void Pause(int on) override;
 
@@ -71,9 +72,11 @@ namespace Sound {
 			void SetTargetGain(float gain, float rate);
 			void SetTargetGain(float gainL, float gainR, float rate);
 			bool IsMusic() const { return is_music; }
+			void AttachToBody(const Body* body, vector3f offset);
 
 		private:
 			void FillBuffer(int idx);
+			void UpdatePositionAndVelocity();
 
 			ALuint buffers[2] {};
 			ALuint source {};
@@ -92,6 +95,8 @@ namespace Sound {
 			Op op;
 			std::unique_ptr<OggVorbis_File> oggv;
 			OggFileDataStream ogg_data_stream;
+			const Body* attached_body;
+			vector3f attached_body_offset;
 		};
 
 		eventid NextEventId();

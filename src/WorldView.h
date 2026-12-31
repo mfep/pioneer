@@ -53,7 +53,7 @@ public:
 	vector3d WorldDirToScreenSpace(const vector3d &direction) const;
 	vector3d GetTargetIndicatorScreenPosition(const Body *body) const;
 	vector3d CameraSpaceToScreenSpace(const vector3d &pos) const;
-	vector3d GetCameraRelPosition(const Body *b) const;
+	vector3d GetCameraRelPosition(const Body *b, const vector3d &bodyOffset = vector3d(0.0)) const;
 	vector3d GetCameraRelVelocity(const Body *b) const;
 
 	void BeginCameraFrame() { m_cameraContext->BeginFrame(); };
