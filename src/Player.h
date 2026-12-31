@@ -6,6 +6,7 @@
 
 #include "Ship.h"
 #include "ShipCockpit.h"
+#include "ThrusterAudio.h"
 
 class PlayerShipController;
 
@@ -69,6 +70,7 @@ private:
 	Sound::Event m_creakSound;
 	vector3d m_atmosAccel;
 	vector3d m_atmosJerk;
+	ThrusterAudio m_thrusterAudio;
 };
 
 #endif /* _PLAYER_H */

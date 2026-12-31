@@ -43,6 +43,8 @@ namespace Sound {
 		}
 		bool FadeOut(float dv_dt, Op op = 0);
 		bool AttachToBody(const Body* body, vector3f offset);
+		bool SetPlaybackOffset(float offsetSeconds);
+		bool SetPitch(float pitch);
 
 	private:
 		uint32_t eid;

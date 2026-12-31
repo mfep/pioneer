@@ -149,6 +149,26 @@ bool Sound::AlAudioBackend::EventAttachToBody(eventid eid, const Body *body, vec
 	return true;
 }
 
+bool Sound::AlAudioBackend::EventSetPlaybackOffset(eventid eid, float offsetSeconds)
+{
+	auto it = m_events.find(eid);
+	if (it == m_events.end()) {
+		return false;
+	}
+	it->second.SetPlaybackOffset(offsetSeconds);
+	return true;
+}
+
+bool Sound::AlAudioBackend::EventSetPitch(eventid eid, float pitch)
+{
+	auto it = m_events.find(eid);
+	if (it == m_events.end()) {
+		return false;
+	}
+	it->second.SetPitch(pitch);
+	return true;
+}
+
 void Sound::AlAudioBackend::Pause(int on)
 {
 	m_paused = on;
@@ -438,8 +458,7 @@ void Sound::AlAudioBackend::SoundEvent::Update(float delta_t)
 			pan_rate = 0.f;
 		}
 		CHECK_OPENAL_ERROR(alSourcef, source, AL_GAIN, current_gain * volume);
-		if (current_pan != 0.F)
-		{
+		if (current_pan != 0.F) {
 			// Panning is simulated by moving the sound source on a unit circle on the horizontal plane
 			// NOTE: this will collide with the attached body
 			assert(attached_body == nullptr);
@@ -537,8 +556,7 @@ void Sound::AlAudioBackend::SoundEvent::SetTargetGain(float gainL, float gainR, 
 	target_gain = (gainL + gainR) * 0.5f;
 	fade_rate = rate;
 	target_pan = calculate_pan(gainL, gainR);
-	if (target_pan != current_pan)
-	{
+	if (target_pan != current_pan) {
 		// NOTE: this will not work when there is an attached body
 		assert(attached_body == nullptr);
 		float current_pan, y, z;
@@ -557,14 +575,23 @@ void Sound::AlAudioBackend::SoundEvent::AttachToBody(const Body *body, vector3f 
 
 void Sound::AlAudioBackend::SoundEvent::UpdatePositionAndVelocity()
 {
-	if (attached_body == nullptr)
-	{
+	if (attached_body == nullptr) {
 		return;
 	}
 	const vector3d pos = Pi::game->GetWorldView()->GetCameraRelPosition(attached_body, vector3d(attached_body_offset));
 	CHECK_OPENAL_ERROR(alSource3f, source, AL_POSITION, pos.x, pos.y, pos.z);
 	const vector3d vel = Pi::game->GetWorldView()->GetCameraRelVelocity(attached_body);
 	CHECK_OPENAL_ERROR(alSource3f, source, AL_VELOCITY, vel.x, vel.y, vel.z);
+}
+
+void Sound::AlAudioBackend::SoundEvent::SetPlaybackOffset(float offsetSeconds)
+{
+	CHECK_OPENAL_ERROR(alSourcef, source, AL_SEC_OFFSET, offsetSeconds);
+}
+
+void Sound::AlAudioBackend::SoundEvent::SetPitch(float pitch)
+{
+	CHECK_OPENAL_ERROR(alSourcef, source, AL_PITCH, pitch);
 }
 
 #endif

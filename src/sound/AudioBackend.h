@@ -36,6 +36,8 @@ namespace Sound {
 		virtual bool EventVolumeAnimate(eventid eid, const float targetVol1, const float targetVol2, const float dv_dt1, const float dv_dt2) = 0;
 		virtual bool EventSetVolume(eventid eid, const float vol_left, const float vol_right) = 0;
 		virtual bool EventAttachToBody(eventid eid, const Body* body, vector3f offset) = 0;
+		virtual bool EventSetPlaybackOffset(eventid eid, float offsetSeconds) = 0;
+		virtual bool EventSetPitch(eventid eid, float pitch) = 0;
 
 		virtual void Pause(int on) = 0;
 

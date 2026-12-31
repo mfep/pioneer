@@ -301,7 +301,6 @@ protected:
 private:
 	friend struct ReentryGlowSetupVisitor;
 	float GetECMRechargeTime();
-	void DoThrusterSounds() const;
 	void Init();
 	void TestLanded();
 	void UpdateAlertState();

@@ -361,6 +361,16 @@ namespace Sound {
 		return m_backend->EventAttachToBody(eid, body, offset);
 	}
 
+	bool Event::SetPlaybackOffset(float offsetSeconds)
+	{
+		return m_backend->EventSetPlaybackOffset(eid, offsetSeconds);
+	}
+
+	bool Event::SetPitch(float pitch)
+	{
+		return m_backend->EventSetPitch(eid, pitch);
+	}
+
 	const std::vector<std::string> GetMusicFiles()
 	{
 		std::vector<std::string> keys;

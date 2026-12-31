@@ -28,7 +28,7 @@ static Sound::Event s_soundUndercarriage;
 static Sound::Event s_soundHyperdrive;
 
 Player::Player(const ShipType::Id &shipId) :
-	Ship(shipId)
+	Ship(shipId), m_thrusterAudio(GetModel(), this)
 {
 	SetController(new PlayerShipController());
 	InitCockpit();
@@ -40,7 +40,7 @@ Player::Player(const ShipType::Id &shipId) :
 }
 
 Player::Player(const Json &jsonObj, Space *space) :
-	Ship(jsonObj, space)
+	Ship(jsonObj, space), m_thrusterAudio(GetModel(), this)
 {
 	InitCockpit();
 
@@ -53,6 +53,7 @@ void Player::SetShipType(const ShipType::Id &shipId)
 {
 	Ship::SetShipType(shipId);
 	InitCockpit();
+	m_thrusterAudio = ThrusterAudio(GetModel(), this);
 }
 
 void Player::SaveToJson(Json &jsonObj, Space *space)
@@ -329,6 +330,8 @@ void Player::StaticUpdate(const float timeStep)
 	// anyway so this will do for now
 	if (m_cockpit)
 		m_cockpit->Update(this, timeStep);
+
+	m_thrusterAudio.UpdateThrusterState(vector3f(m_propulsion->GetLinThrusterState()), -vector3f(m_propulsion->GetAngThrusterState()));
 }
 
 int Player::GetManeuverTime() const

@@ -33,6 +33,8 @@ namespace Sound {
 		bool EventVolumeAnimate(eventid eid, const float targetVol1, const float targetVol2, const float dv_dt1, const float dv_dt2) override;
 		bool EventSetVolume(eventid eid, const float vol_left, const float vol_right) override;
 		bool EventAttachToBody(eventid eid, const Body* body, vector3f offset) override;
+		bool EventSetPlaybackOffset(eventid eid, float offsetSeconds) override;
+		bool EventSetPitch(eventid eid, float pitch) override;
 
 		void Pause(int on) override;
 
@@ -73,6 +75,8 @@ namespace Sound {
 			void SetTargetGain(float gainL, float gainR, float rate);
 			bool IsMusic() const { return is_music; }
 			void AttachToBody(const Body* body, vector3f offset);
+			void SetPlaybackOffset(float offsetSeconds);
+			void SetPitch(float pitch);
 
 		private:
 			void FillBuffer(int idx);

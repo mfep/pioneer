@@ -21,7 +21,9 @@ namespace Sound {
 			return false;
 		}
 		bool EventSetVolume(eventid, const float, const float) override { return false; }
-		bool EventAttachToBody(eventid eid, const Body* body, vector3f offset) override {return false;}
+		bool EventAttachToBody(eventid, const Body *, vector3f) override { return false; }
+		bool EventSetPlaybackOffset(eventid, float) override { return false; }
+		bool EventSetPitch(eventid, float) override { return false; }
 
 		void Pause(int) override {}
 
