@@ -232,7 +232,9 @@ namespace Sound {
 			}
 		}
 
-		if (Pi::GetApp()->HeadlessMode() || Pi::config->Int("DisableSound")) {
+		const bool headless = Pi::GetApp() ? Pi::GetApp()->HeadlessMode() : false;
+		const bool disableSound = Pi::config ? Pi::config->Int("DisableSound") : false;
+		if (headless || disableSound) {
 			m_backend = new NullAudioBackend();
 			return true;
 		}
@@ -248,6 +250,10 @@ namespace Sound {
 		try {
 			if (backend == SDLBackendName) {
 				m_backend = new SdlAudioBackend();
+			}
+			else if (backend == NullBackendName) {
+				m_backend = new NullAudioBackend();
+				return true;
 			}
 #if BUILD_WITH_OPENAL
 			else if (backend == OpenALBackendName) {

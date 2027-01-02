@@ -58,6 +58,7 @@ private:
 	void AddLog(Time::DateTime, Log::Severity, std::string_view line);
 
 	void RenderModelExtras();
+	void DrawThrusterAudioEmitters();
 
 	void UpdateModelList();
 	void UpdateDecalList();
@@ -92,6 +93,12 @@ private:
 	void DrawPiGui();
 
 private:
+	struct AudioPlayerGizmo
+	{
+		vector3f position;
+		float scale;
+	};
+
 	EditorApp *m_app;
 	Input::Manager *m_input;
 	PiGui::Instance *m_pigui;
@@ -136,6 +143,9 @@ private:
 	bool m_showStaticCollTriBVH = false;
 	bool m_showStaticCollEdgeBVH = false;
 	bool m_showDynamicCollMesh = false;
+	bool m_showThrusterAudioEmitters = false;
+
+	std::vector<AudioPlayerGizmo> m_audioPlayerGizmos;
 };
 
 } // namespace Editor

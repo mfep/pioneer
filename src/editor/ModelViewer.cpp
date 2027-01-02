@@ -9,6 +9,7 @@
 #include "PngWriter.h"
 #include "Random.h"
 #include "ShipType.h"
+#include "ThrusterAudio.h"
 
 #include "collider/BVHTree.h"
 #include "collider/GeomTree.h"
@@ -207,6 +208,8 @@ void ModelViewer::ClearModel()
 
 	m_showShields = false;
 	m_attachGuns = false;
+	m_showThrusterAudioEmitters = false;
+	m_audioPlayerGizmos.clear();
 
 	m_modelWindow->GetOptions().mouselookEnabled = false;
 	m_input->SetCapturingMouse(false);
@@ -486,6 +489,67 @@ void ModelViewer::OnPostRender()
 	m_renderer->SetTransform(m_modelWindow->GetModelViewMat());
 
 	m_renderer->DrawBuffer(&va, s_debugLinesMat.get());
+
+	DrawThrusterAudioEmitters();
+}
+
+void ModelViewer::DrawThrusterAudioEmitters()
+{
+	if (m_audioPlayerGizmos.empty())
+		return;
+
+	static std::unique_ptr<Graphics::Material> s_audioEmittersMat;
+	static std::unique_ptr<Graphics::Material> s_audioEmittersGhostMat;
+	Graphics::VertexArray emitters(
+		Graphics::ATTRIB_POSITION | Graphics::ATTRIB_DIFFUSE | Graphics::ATTRIB_UV0,
+		m_audioPlayerGizmos.size() * 6);
+	Graphics::VertexArray ghosts(emitters.GetAttributeSet(), m_audioPlayerGizmos.size() * 6);
+
+	if (!s_audioEmittersMat) {
+		Graphics::MaterialDescriptor desc;
+		Graphics::RenderStateDesc rsd;
+		auto vfmt = Graphics::VertexFormatDesc::FromAttribSet(emitters.GetAttributeSet());
+		rsd.depthTest = true;
+		rsd.depthWrite = false;
+		rsd.primitiveType = Graphics::TRIANGLES;
+
+		s_audioEmittersMat.reset(m_renderer->CreateMaterial("sphereimpostor", desc, rsd, vfmt));
+
+		rsd.depthTest = false;
+		rsd.blendMode = Graphics::BLEND_ALPHA_ONE;
+		s_audioEmittersGhostMat.reset(m_renderer->CreateMaterial("sphereimpostor", desc, rsd, vfmt));
+	}
+
+	const matrix4x4f modelView = m_modelWindow->GetModelViewMat();
+	const Color color(255, 160, 0);
+	const Color ghostColor(64, 40, 0);
+
+	for (const auto &gizmo : m_audioPlayerGizmos) {
+		const vector3f pos = modelView * gizmo.position;
+		const float radius = 0.1f * gizmo.scale;
+
+		const vector3f topLeft = pos + vector3f(-radius, radius, 0.f);
+		const vector3f bottomLeft = pos + vector3f(-radius, -radius, 0.f);
+		const vector3f topRight = pos + vector3f(radius, radius, 0.f);
+		const vector3f bottomRight = pos + vector3f(radius, -radius, 0.f);
+
+		const auto addQuad = [&](Graphics::VertexArray &va, const Color &col) {
+			va.Add(topLeft, col, vector2f(0.f, 0.f));
+			va.Add(bottomLeft, col, vector2f(0.f, 1.f));
+			va.Add(topRight, col, vector2f(1.f, 0.f));
+
+			va.Add(topRight, col, vector2f(1.f, 0.f));
+			va.Add(bottomLeft, col, vector2f(0.f, 1.f));
+			va.Add(bottomRight, col, vector2f(1.f, 1.f));
+		};
+
+		addQuad(ghosts, ghostColor);
+		addQuad(emitters, color);
+	}
+
+	m_renderer->SetTransform(matrix4x4f::Identity);
+	m_renderer->DrawBuffer(&ghosts, s_audioEmittersGhostMat.get());
+	m_renderer->DrawBuffer(&emitters, s_audioEmittersMat.get());
 }
 
 void ModelViewer::DrawModelSelector()
@@ -755,6 +819,17 @@ void ModelViewer::DrawShipControls()
 
 		if (valuesChanged)
 			m_modelWindow->GetModel()->SetThrust(m_linearThrust, m_angularThrust);
+
+		if (ImGui::Checkbox("Show thruster audio emitters", &m_showThrusterAudioEmitters)) {
+			if (m_showThrusterAudioEmitters) {
+				ThrusterAudio thrusterAudio(m_modelWindow->GetModel(), nullptr);
+				for (const auto &group : thrusterAudio.GetGroups()) {
+					m_audioPlayerGizmos.push_back(AudioPlayerGizmo{ group.center_pos, group.scale });
+				}
+			} else {
+				m_audioPlayerGizmos.clear();
+			}
+		}
 
 		ImGui::Spacing();
 	}

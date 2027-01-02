@@ -19,10 +19,13 @@ namespace SceneGraph {
 
 class ThrusterAudio {
 public:
+	struct Group;
+
 	ThrusterAudio(SceneGraph::Model *model, const Body *body);
 	void UpdateThrusterState(vector3f linThrusterState, vector3f angThrusterState);
 
-private:
+	const std::vector<Group> &GetGroups() const { return m_groups; }
+
 	struct Group {
 		Group() = default;
 		~Group();
@@ -40,6 +43,7 @@ private:
 		float scale { 0.F };
 	};
 
+private:
 	std::vector<Group> m_groups;
 	const Body *m_body;
 };

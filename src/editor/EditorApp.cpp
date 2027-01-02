@@ -23,6 +23,7 @@
 #include "imgui/imgui.h"
 #include "lua/Lua.h"
 #include "graphics/opengl/RendererGL.h"
+#include "sound/Sound.h"
 
 #include "system/SystemEditor.h"
 
@@ -158,6 +159,7 @@ void EditorApp::OnStartup()
 
 	Lang::Resource &res(Lang::GetResource("core", m_editorCfg->String("Lang", "en")));
 	Lang::MakeCore(res);
+	Sound::Init("Null");
 
 	if (!m_headless) {
 		Graphics::RendererOGL::RegisterRenderer();
@@ -185,6 +187,7 @@ void EditorApp::OnShutdown()
 		ShutdownInput();
 	}
 
+	Sound::Uninit();
 	ModManager::Uninit();
 
 	m_editorCfg.reset();
